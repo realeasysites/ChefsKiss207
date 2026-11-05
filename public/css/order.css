@@ -20,7 +20,7 @@
 .order-item small { font-size: 15px; line-height: 1.35; }
 .order-item .price { margin-top: auto; font-weight: 700; color: var(--lime-dark); }
 
-.cart { position: sticky; top: 92px; background: var(--white); border: 3px solid var(--black); border-radius: 12px; padding: 18px; }
+.cart { position: sticky; top: 116px; background: var(--white); border: 3px solid var(--black); border-radius: 12px; padding: 18px; }
 .cart h2 { font-size: 28px; }
 .cart-empty { margin: 0; }
 .cart-line { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 0; border-bottom: 1px dotted #b9c2a3; }

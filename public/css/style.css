@@ -14,7 +14,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+html { scroll-behavior: smooth; scroll-padding-top: 108px; }
 body { margin: 0; font-family: var(--body); font-size: 18px; line-height: 1.55; color: var(--ink); background: var(--white); }
 img { max-width: 100%; display: block; }
 a { color: inherit; }
@@ -41,8 +41,8 @@ section { padding: 84px 0; }
 
 /* Header */
 .site-header { position: sticky; top: 0; z-index: 50; background: var(--white); border-bottom: 4px solid var(--black); }
-.header-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; height: 72px; }
-.brand img { height: 60px; width: auto; object-fit: contain; }
+.header-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; height: 96px; }
+.brand img { height: 86px; width: auto; object-fit: contain; }
 .main-nav { display: flex; gap: 24px; }
 .main-nav a { font-weight: 700; text-decoration: none; font-size: 17px; color: var(--black); }
 .main-nav a:hover { color: var(--lime-dark); }
@@ -163,7 +163,7 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
 /* Footer */
 .site-footer { background: var(--black); color: #e4e4e4; padding: 52px 0 24px; }
 .footer-grid { display: grid; grid-template-columns: 1.4fr 1.2fr .8fr; gap: 32px; }
-.footer-logo { height: 84px; width: auto; object-fit: contain; margin-bottom: 12px; }
+.footer-logo { height: 190px; width: auto; object-fit: contain; margin-bottom: 12px; }
 .site-footer h3 { color: var(--lime); font-size: 22px; }
 .legal { text-align: center; font-size: 15px; color: #aaa; margin: 34px 0 0; padding: 0 20px; }
 
@@ -186,9 +186,9 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
 
 @media (max-width: 620px) {
   body { font-size: 17px; padding-bottom: 54px; }
-  .header-row { height: 64px; }
-  .brand img { height: 52px; }
-  html { scroll-padding-top: 76px; }
+  .header-row { height: 80px; }
+  .brand img { height: 70px; }
+  html { scroll-padding-top: 92px; }
   .btn-sm { display: none; }
   .hero { padding: 28px 0 44px; }
   .hero-logo { min-height: 160px; }

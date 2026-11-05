@@ -13,7 +13,7 @@ All in `public/images/`. Keep the file names and a swap just works.
 
 | File | Where it shows |
 | --- | --- |
-| `logo.png`, `logo-word.png`, `og.jpg` | Hero, header and footer, social share. Cut from the menu board; replace with the original logo file when you get it. |
+| `logo.png`, `og.jpg` | Hero, header and footer, social share. Cut from the menu board; replace with the original logo file when you get it. |
 | `about.jpg` | About section |
 | `catering.jpg` | Catering section |
 | `gallery-1.jpg` to `gallery-9.jpg` | Gallery |
