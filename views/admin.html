@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Chef's Kiss Dashboard</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f4ef;font-family:system-ui,sans-serif;color:#111}
+  header{background:#111;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:6px solid #9bd21c}
+  header strong{font-size:18px}
+  main{max-width:900px;margin:0 auto;padding:16px}
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #111;background:#fff;padding:9px 14px}
+  .tabs button.on{background:#111;color:#fff}
+  .card{background:#fff;border-radius:10px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .meta{color:#555;font-size:14px;margin:2px 0}
+  .msg{white-space:pre-wrap;margin:10px 0 0}
+  .row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  select{font:inherit;padding:8px;border-radius:8px}
+  .del{border-color:#c8102e;color:#c8102e}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  label{font-size:13px;font-weight:600;display:block}
+  input{width:100%;font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;margin-top:4px}
+  .primary{background:#111;color:#fff;margin-top:12px}
+  .empty{color:#555;text-align:center;padding:30px}
+  .past{opacity:.55}
+  .order-card{border-left:8px solid #d7142b}
+  .order-card.making{border-left-color:#e8a400}
+  .order-card.ready{border-left-color:#9bd21c}
+  .order-card.done,.order-card.cancelled{opacity:.6;border-left-color:#999}
+  .order-card ul{margin:8px 0;padding-left:20px;font-size:17px}
+  .order-time{font-weight:700;float:right}
+  .go{background:#111;color:#fff}
+  .status-open{color:#3f6b00;font-weight:700}
+  .check{display:flex;gap:10px;align-items:center;padding:7px 0;font-weight:400;font-size:16px}
+  .check input{width:20px;height:20px;margin:0}
+  .cat{margin:12px 0 2px;font-weight:700}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><strong>Chef's Kiss Dashboard</strong><button id="out">Sign out</button></header>
+<main>
+  <div class="tabs">
+    <button data-tab="orders" class="on">Orders</button>
+    <button data-tab="items">Menu &amp; Settings</button>
+    <button data-tab="bookings">Bookings</button>
+    <button data-tab="stops">Schedule</button>
+  </div>
+  <section id="orders">
+    <div class="card" id="orderingPanel"></div>
+    <div class="row" style="margin:0 0 12px"><button id="soundBtn">Turn on order sound</button></div>
+    <div id="orderList"></div>
+  </section>
+  <section id="items" hidden>
+    <form class="card" id="settingsForm">
+      <h3>Order settings</h3>
+      <div class="grid">
+        <label>Minutes before first pickup<input type="number" name="prep_minutes" min="0" max="120" required></label>
+        <label>Most orders per 15 minutes<input type="number" name="slot_cap" min="1" max="100" required></label>
+        <label>Tax percent<input type="number" name="tax_percent" min="0" max="20" step="0.01" required></label>
+      </div>
+      <button class="primary">Save settings</button>
+    </form>
+    <div class="card">
+      <h3>Sold out today</h3>
+      <p class="meta">Check an item to stop online orders for it. Uncheck it to turn it back on.</p>
+      <div id="soldOutList"></div>
+    </div>
+  </section>
+  <section id="bookings" hidden></section>
+  <section id="stops" hidden>
+    <form class="card" id="stopForm">
+      <h3>Add a stop</h3>
+      <p class="meta">Shows on the website right away, and drops off by itself once the date passes.</p>
+      <div class="grid">
+        <label>Date<input type="date" name="stop_date" required></label>
+        <label>Time<input name="time_label" placeholder="10:30 AM - 3 PM"></label>
+        <label>Place<input name="place" placeholder="Home Depot" required></label>
+        <label>Address or town<input name="address" placeholder="Biddeford, ME"></label>
+      </div>
+      <button class="primary">Add stop</button>
+    </form>
+    <div id="stopList"></div>
+  </section>
+</main>
+<script>
+const STATUSES = ['new','contacted','booked','closed'];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(url, opts = {}) {
+  const r = await fetch('/admin/api' + url, {headers:{'Content-Type':'application/json'}, ...opts});
+  if (r.status === 401) location.reload();
+  if (!r.ok) { const d = await r.json().catch(()=>({})); alert(d.error || 'Something went wrong.'); throw new Error('request failed'); }
+  return r.json();
+}
+async function loadBookings() {
+  const rows = await api('/bookings');
+  const el = document.getElementById('bookings');
+  if (!rows.length) { el.innerHTML = '<div class="card empty">No booking requests yet.</div>'; return; }
+  el.innerHTML = rows.map((b) => `
+    <article class="card">
+      <h3>${esc(b.name)}</h3>
+      <p class="meta"><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>${b.email ? ` &middot; <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : ''}</p>
+      <p class="meta">${esc(b.event_type || 'Event')}${b.event_date ? ' &middot; ' + esc(b.event_date) : ''}${b.guest_count ? ' &middot; ' + esc(b.guest_count) + ' guests' : ''}</p>
+      ${b.location ? `<p class="meta">${esc(b.location)}</p>` : ''}
+      ${b.message ? `<p class="msg">${esc(b.message)}</p>` : ''}
+      <p class="meta">Received ${esc(b.created_at)} UTC</p>
+      <div class="row">
+        <select data-status="${b.id}" aria-label="Status">${STATUSES.map((s) => `<option${s === b.status ? ' selected' : ''}>${s}</option>`).join('')}</select>
+        <button class="del" data-del-booking="${b.id}">Delete</button>
+      </div>
+    </article>`).join('');
+}
+async function loadStops() {
+  const rows = await api('/stops');
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York'}).format(new Date());
+  const el = document.getElementById('stopList');
+  if (!rows.length) { el.innerHTML = '<div class="card empty">No stops yet. Add the first one above.</div>'; return; }
+  el.innerHTML = rows.map((s) => `
+    <article class="card${s.stop_date < today ? ' past' : ''}">
+      <h3>${esc(s.place)}</h3>
+      <p class="meta">${esc(s.stop_date)}${s.time_label ? ' &middot; ' + esc(s.time_label) : ''}${s.address ? ' &middot; ' + esc(s.address) : ''}</p>
+      <div class="row"><button class="del" data-del-stop="${s.id}">Delete</button></div>
+    </article>`).join('');
+}
+const NEXT = {new:['making','Start cooking'], making:['ready','Mark ready'], ready:['done','Picked up']};
+const today = () => new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York'}).format(new Date());
+const nowHhmm = () => new Intl.DateTimeFormat('en-GB', {timeZone:'America/New_York', hour:'2-digit', minute:'2-digit'}).format(new Date());
+const money = (c) => '$' + (c / 100).toFixed(2);
+let seenOrders = null, soundOn = false, audio = null, settingsLoaded = false, menuBuilt = false;
+
+function chime() {
+  if (!soundOn || !audio) return;
+  [0, .22, .44].forEach((t) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880; g.gain.value = .35;
+    o.connect(g); g.connect(audio.destination);
+    o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .16);
+  });
+}
+
+function renderOrdering(b) {
+  const el = document.getElementById('orderingPanel');
+  if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  if (b.window) {
+    el.innerHTML = `<h3 class="status-open">Taking orders</h3>
+      <p class="meta">${esc(b.window.location)}, until ${esc(b.window.until_label)}. Closes by itself at that time.</p>
+      <div class="row"><button class="del" id="closeOrdering">Stop taking orders</button></div>`;
+    return;
+  }
+  el.innerHTML = `<h3>Online ordering is closed</h3>
+    <form id="openForm">
+      <div class="grid">
+        <label>Where are you serving?<input name="location" required value="${esc(b.todayStop ? b.todayStop.place : '')}" placeholder="Home Depot, Biddeford"></label>
+        <label>First pickup<input type="time" name="first" required value="${esc(nowHhmm())}"></label>
+        <label>Last pickup<input type="time" name="until" required></label>
+      </div>
+      <button class="primary">Start taking orders</button>
+    </form>`;
+}
+
+function renderOrders(b) {
+  const el = document.getElementById('orderList');
+  if (!b.orders.length) { el.innerHTML = '<div class="card empty">No orders today yet.</div>'; return; }
+  el.innerHTML = b.orders.map((o) => {
+    const next = NEXT[o.status];
+    const open = o.status === 'new' || o.status === 'making';
+    return `<article class="card order-card ${esc(o.status)}">
+      <span class="order-time">${esc(o.pickup_label)}${o.pickup_date !== today() ? ' (' + esc(o.pickup_date) + ')' : ''}</span>
+      <h3>#${o.id} ${esc(o.name)}</h3>
+      <p class="meta"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> &middot; ${esc(o.status)} &middot; ${money(o.total_cents)} due at truck</p>
+      <ul>${o.items.map((l) => `<li><b>${l.qty} x ${esc(l.name)}</b>${l.choices.length ? ': ' + esc(l.choices.join(', ')) : ''}</li>`).join('')}</ul>
+      ${o.notes ? `<p class="msg"><b>Note:</b> ${esc(o.notes)}</p>` : ''}
+      <div class="row">
+        ${next ? `<button class="go" data-order="${o.id}" data-to="${next[0]}">${next[1]}</button>` : ''}
+        ${open ? `<button data-order="${o.id}" data-to="cancelled" data-ask="Cancel this order?">Cancel</button>` : ''}
+        <button class="del" data-del-order="${o.id}">Delete</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function renderItems(b) {
+  const list = document.getElementById('soldOutList');
+  if (!menuBuilt) {
+    list.innerHTML = b.menu.map((c) => `<p class="cat">${esc(c.category)}</p>` + c.items.map((i) =>
+      `<label class="check"><input type="checkbox" data-sold="${esc(i.id)}"> ${esc(i.name)}</label>`).join('')).join('');
+    menuBuilt = true;
+  }
+  list.querySelectorAll('[data-sold]').forEach((box) => { box.checked = b.soldOut.includes(box.dataset.sold); });
+  if (!settingsLoaded) {
+    const f = document.getElementById('settingsForm');
+    Object.entries(b.settings).forEach(([k, v]) => { f.elements[k].value = v; });
+    settingsLoaded = true;
+  }
+}
+
+async function loadBoard() {
+  const b = await api('/board');
+  const ids = b.orders.map((o) => o.id);
+  if (seenOrders && ids.some((id) => !seenOrders.has(id))) chime();
+  seenOrders = new Set(ids);
+  renderOrdering(b); renderOrders(b); renderItems(b);
+}
+
+document.getElementById('soundBtn').addEventListener('click', async (e) => {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  await audio.resume();
+  soundOn = true;
+  chime();
+  e.target.textContent = 'Order sound is on';
+  // Keep the tablet or phone screen awake during service, where the browser allows it.
+  try { await navigator.wakeLock.request('screen'); } catch {}
+});
+
+document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'openForm') {
+    e.preventDefault();
+    await api('/ordering', {method:'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target)))});
+    document.activeElement.blur(); loadBoard();
+  }
+  if (e.target.id === 'settingsForm') {
+    e.preventDefault();
+    await api('/settings', {method:'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target)))});
+    alert('Saved.');
+  }
+});
+
+document.addEventListener('change', (e) => {
+  const id = e.target.dataset.status;
+  if (id) api('/bookings/' + id, {method:'PATCH', body: JSON.stringify({status: e.target.value})});
+  if (e.target.dataset.sold) api('/sold-out', {method:'POST', body: JSON.stringify({id: e.target.dataset.sold, soldOut: e.target.checked})});
+});
+document.addEventListener('click', async (e) => {
+  const d = e.target.dataset;
+  if (d.tab) {
+    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b === e.target));
+    ['orders','items','bookings','stops'].forEach((t) => { document.getElementById(t).hidden = d.tab !== t; });
+  }
+  if (e.target.id === 'closeOrdering' && confirm('Stop taking online orders?')) {
+    await api('/ordering', {method:'POST', body: JSON.stringify({closed:true})}); loadBoard();
+  }
+  if (d.order && (!d.ask || confirm(d.ask))) {
+    await api('/orders/' + d.order, {method:'PATCH', body: JSON.stringify({status: d.to})}); loadBoard();
+  }
+  if (d.delOrder && confirm('Delete this order? This cannot be undone.')) {
+    await api('/orders/' + d.delOrder, {method:'DELETE'}); loadBoard();
+  }
+  if (d.delBooking && confirm('Delete this booking request? This cannot be undone.')) {
+    await api('/bookings/' + d.delBooking, {method:'DELETE'}); loadBookings();
+  }
+  if (d.delStop && confirm('Delete this stop?')) {
+    await api('/stops/' + d.delStop, {method:'DELETE'}); loadStops();
+  }
+});
+document.getElementById('stopForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await api('/stops', {method:'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target)))});
+  e.target.reset(); loadStops();
+});
+document.getElementById('out').addEventListener('click', async () => {
+  await fetch('/admin/logout', {method:'POST'}); location.reload();
+});
+loadBoard(); loadBookings(); loadStops();
+setInterval(loadBoard, 5000);
+</script>
+</body>
+</html>
