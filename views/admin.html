@@ -42,13 +42,13 @@
 </style>
 </head>
 <body>
-<header><strong>Chef's Kiss Dashboard</strong><button id="out">Sign out</button></header>
+<header><strong id="title">Chef's Kiss Dashboard</strong><button id="out">Sign out</button></header>
 <main>
   <div class="tabs">
     <button data-tab="orders" class="on">Orders</button>
-    <button data-tab="items">Menu &amp; Settings</button>
-    <button data-tab="bookings">Bookings</button>
-    <button data-tab="stops">Schedule</button>
+    <button data-tab="items" id="itemsTab">Menu &amp; Settings</button>
+    <button data-tab="bookings" class="owner-only">Bookings</button>
+    <button data-tab="stops" class="owner-only">Schedule</button>
   </div>
   <section id="orders">
     <div class="card" id="orderingPanel"></div>
@@ -56,7 +56,7 @@
     <div id="orderList"></div>
   </section>
   <section id="items" hidden>
-    <form class="card" id="settingsForm">
+    <form class="card owner-only" id="settingsForm">
       <h3>Order settings</h3>
       <div class="grid">
         <label>Minutes before first pickup<input type="number" name="prep_minutes" min="0" max="120" required></label>
@@ -71,8 +71,8 @@
       <div id="soldOutList"></div>
     </div>
   </section>
-  <section id="bookings" hidden></section>
-  <section id="stops" hidden>
+  <section id="bookings" class="owner-only" hidden></section>
+  <section id="stops" class="owner-only" hidden>
     <form class="card" id="stopForm">
       <h3>Add a stop</h3>
       <p class="meta">Shows on the website right away, and drops off by itself once the date passes.</p>
@@ -88,6 +88,14 @@
   </section>
 </main>
 <script>
+// 'owner' sees everything; 'staff' (workers) only see the order board.
+const ROLE = '__ROLE__';
+const OWNER = ROLE === 'owner';
+if (!OWNER) {
+  document.querySelectorAll('.owner-only').forEach((el) => el.remove());
+  document.getElementById('title').textContent = "Chef's Kiss Orders";
+  document.getElementById('itemsTab').textContent = 'Sold out';
+}
 const STATUSES = ['new','contacted','booked','closed'];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(url, opts = {}) {
@@ -177,7 +185,7 @@ function renderOrders(b) {
       <div class="row">
         ${next ? `<button class="go" data-order="${o.id}" data-to="${next[0]}">${next[1]}</button>` : ''}
         ${open ? `<button data-order="${o.id}" data-to="cancelled" data-ask="Cancel this order?">Cancel</button>` : ''}
-        <button class="del" data-del-order="${o.id}">Delete</button>
+        ${OWNER ? `<button class="del" data-del-order="${o.id}">Delete</button>` : ''}
       </div>
     </article>`;
   }).join('');
@@ -191,7 +199,7 @@ function renderItems(b) {
     menuBuilt = true;
   }
   list.querySelectorAll('[data-sold]').forEach((box) => { box.checked = b.soldOut.includes(box.dataset.sold); });
-  if (!settingsLoaded) {
+  if (OWNER && !settingsLoaded) {
     const f = document.getElementById('settingsForm');
     Object.entries(b.settings).forEach(([k, v]) => { f.elements[k].value = v; });
     settingsLoaded = true;
@@ -238,7 +246,7 @@ document.addEventListener('click', async (e) => {
   const d = e.target.dataset;
   if (d.tab) {
     document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b === e.target));
-    ['orders','items','bookings','stops'].forEach((t) => { document.getElementById(t).hidden = d.tab !== t; });
+    ['orders','items','bookings','stops'].forEach((t) => { const s = document.getElementById(t); if (s) s.hidden = d.tab !== t; });
   }
   if (e.target.id === 'closeOrdering' && confirm('Stop taking online orders?')) {
     await api('/ordering', {method:'POST', body: JSON.stringify({closed:true})}); loadBoard();
@@ -256,7 +264,7 @@ document.addEventListener('click', async (e) => {
     await api('/stops/' + d.delStop, {method:'DELETE'}); loadStops();
   }
 });
-document.getElementById('stopForm').addEventListener('submit', async (e) => {
+if (OWNER) document.getElementById('stopForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   await api('/stops', {method:'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target)))});
   e.target.reset(); loadStops();
@@ -264,7 +272,8 @@ document.getElementById('stopForm').addEventListener('submit', async (e) => {
 document.getElementById('out').addEventListener('click', async () => {
   await fetch('/admin/logout', {method:'POST'}); location.reload();
 });
-loadBoard(); loadBookings(); loadStops();
+loadBoard();
+if (OWNER) { loadBookings(); loadStops(); }
 setInterval(loadBoard, 5000);
 </script>
 </body>

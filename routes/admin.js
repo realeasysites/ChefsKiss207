@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const db = require('../db');
@@ -10,19 +11,22 @@ const STATUSES = ['new', 'contacted', 'booked', 'closed'];
 const view = (name) => path.join(__dirname, '..', 'views', name);
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
 
+const adminHtml = fs.readFileSync(view('admin.html'), 'utf8');
+
 router.get('/', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.sendFile(view(auth.isAuthed(req) ? 'admin.html' : 'login.html'));
+  const role = auth.roleOf(req);
+  if (!role) return res.sendFile(view('login.html'));
+  res.type('html').send(adminHtml.replace('__ROLE__', role));
 });
 
 router.post('/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), (req, res) => {
   if (!auth.password()) {
     return res.status(503).json({ error: 'Login is off until ADMIN_PASSWORD is set on the server.' });
   }
-  if (!auth.safeEqual((req.body || {}).password || '', auth.password())) {
-    return res.status(401).json({ error: 'Wrong password.' });
-  }
-  auth.issue(res);
+  const role = auth.roleFor((req.body || {}).password);
+  if (!role) return res.status(401).json({ error: 'Wrong password.' });
+  auth.issue(res, role);
   res.json({ ok: true });
 });
 
@@ -32,6 +36,21 @@ router.post('/logout', (req, res) => {
 });
 
 router.use('/api', auth.requireAuth);
+
+// Staff (workers at the truck) can only run the order board: open or close
+// ordering, move orders along, cancel them and mark items sold out.
+// Everything else on the dashboard is owner-only.
+const STAFF_ALLOWED = [
+  ['GET', /^\/board$/],
+  ['POST', /^\/ordering$/],
+  ['PATCH', /^\/orders\/\d+$/],
+  ['POST', /^\/sold-out$/],
+];
+router.use('/api', (req, res, next) => {
+  if (req.role === 'owner') return next();
+  if (STAFF_ALLOWED.some(([m, re]) => m === req.method && re.test(req.path))) return next();
+  res.status(403).json({ error: 'Only the owner login can do that.' });
+});
 
 router.get('/api/bookings', (req, res) => {
   res.json(db.prepare('SELECT * FROM bookings ORDER BY id DESC').all());
