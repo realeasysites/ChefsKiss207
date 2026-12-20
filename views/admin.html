@@ -37,11 +37,22 @@
   .status-open{color:#3f6b00;font-weight:700}
   .check{display:flex;gap:10px;align-items:center;padding:7px 0;font-weight:400;font-size:16px}
   .check input{width:20px;height:20px;margin:0}
-  .cat{margin:12px 0 2px;font-weight:700}
+  .cat{margin:14px 0 4px;font-weight:700}
+  .sold-row{justify-content:space-between;border:2px solid #e3e3e3;border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;background:#fff}
+  .sold-row .name{display:flex;gap:10px;align-items:center;font-size:17px}
+  .sold-row .pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#eef7da;color:#3f6b00;white-space:nowrap}
+  .sold-row.is-sold{background:#fde8ea;border-color:#d7142b}
+  .sold-row.is-sold .name{text-decoration:line-through;color:#8a0f1d}
+  .sold-row.is-sold .pill{background:#d7142b;color:#fff}
+  .sold-row.saving{opacity:.6}
+  .sold-summary{font-weight:700;margin:6px 0 2px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:10px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:50;max-width:92vw;text-align:center}
+  .toast.err{background:#d7142b}
   @media(max-width:560px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 <header><strong id="title">Chef's Kiss Dashboard</strong><button id="out">Sign out</button></header>
 <main>
   <div class="tabs">
@@ -56,6 +67,12 @@
     <div id="orderList"></div>
   </section>
   <section id="items" hidden>
+    <div class="card">
+      <h3>Sold out</h3>
+      <p class="meta">Tap an item to mark it sold out. It saves right away, no Save button needed. Tap it again to put it back on the online menu.</p>
+      <p class="sold-summary" id="soldSummary"></p>
+      <div id="soldOutList"></div>
+    </div>
     <form class="card owner-only" id="settingsForm">
       <h3>Order settings</h3>
       <div class="grid">
@@ -65,11 +82,6 @@
       </div>
       <button class="primary">Save settings</button>
     </form>
-    <div class="card">
-      <h3>Sold out today</h3>
-      <p class="meta">Check an item to stop online orders for it. Uncheck it to turn it back on.</p>
-      <div id="soldOutList"></div>
-    </div>
   </section>
   <section id="bookings" class="owner-only" hidden></section>
   <section id="stops" class="owner-only" hidden>
@@ -191,14 +203,52 @@ function renderOrders(b) {
   }).join('');
 }
 
+const savingSold = new Set();
+let toastTimer;
+function toast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast' + (isErr ? ' err' : ''); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
+}
+function paintSold(box) {
+  const row = box.closest('.sold-row');
+  row.classList.toggle('is-sold', box.checked);
+  row.classList.toggle('saving', savingSold.has(box.dataset.sold));
+  row.querySelector('.pill').textContent = savingSold.has(box.dataset.sold) ? 'Saving...' : (box.checked ? 'SOLD OUT' : 'Available');
+}
+function updateSoldSummary() {
+  const names = [...document.querySelectorAll('[data-sold]:checked')].map((b) => b.dataset.name);
+  document.getElementById('soldSummary').textContent = names.length
+    ? `Sold out right now (${names.length}): ${names.join(', ')}`
+    : 'Everything is available right now.';
+}
+async function saveSold(box) {
+  const id = box.dataset.sold, soldOut = box.checked;
+  savingSold.add(id); paintSold(box);
+  try {
+    await api('/sold-out', {method:'POST', body: JSON.stringify({id, soldOut})});
+    toast(soldOut ? `Saved: ${box.dataset.name} is SOLD OUT` : `Saved: ${box.dataset.name} is back on the menu`);
+  } catch (err) {
+    box.checked = !soldOut;
+    toast(`Didn't save. ${box.dataset.name} is still ${box.checked ? 'sold out' : 'available'}. Try again.`, true);
+  } finally {
+    savingSold.delete(id); paintSold(box); updateSoldSummary();
+  }
+}
+
 function renderItems(b) {
   const list = document.getElementById('soldOutList');
   if (!menuBuilt) {
     list.innerHTML = b.menu.map((c) => `<p class="cat">${esc(c.category)}</p>` + c.items.map((i) =>
-      `<label class="check"><input type="checkbox" data-sold="${esc(i.id)}"> ${esc(i.name)}</label>`).join('')).join('');
+      `<label class="check sold-row" data-row="${esc(i.id)}"><span class="name"><input type="checkbox" data-sold="${esc(i.id)}" data-name="${esc(i.name)}"> ${esc(i.name)}</span><span class="pill">Available</span></label>`).join('')).join('');
     menuBuilt = true;
   }
-  list.querySelectorAll('[data-sold]').forEach((box) => { box.checked = b.soldOut.includes(box.dataset.sold); });
+  // Don't let the 5-second refresh flip a box that is still saving.
+  list.querySelectorAll('[data-sold]').forEach((box) => {
+    if (!savingSold.has(box.dataset.sold)) box.checked = b.soldOut.includes(box.dataset.sold);
+    paintSold(box);
+  });
+  updateSoldSummary();
   if (OWNER && !settingsLoaded) {
     const f = document.getElementById('settingsForm');
     Object.entries(b.settings).forEach(([k, v]) => { f.elements[k].value = v; });
@@ -240,7 +290,7 @@ document.addEventListener('submit', async (e) => {
 document.addEventListener('change', (e) => {
   const id = e.target.dataset.status;
   if (id) api('/bookings/' + id, {method:'PATCH', body: JSON.stringify({status: e.target.value})});
-  if (e.target.dataset.sold) api('/sold-out', {method:'POST', body: JSON.stringify({id: e.target.dataset.sold, soldOut: e.target.checked})});
+  if (e.target.dataset.sold) saveSold(e.target);
 });
 document.addEventListener('click', async (e) => {
   const d = e.target.dataset;
