@@ -35,7 +35,7 @@
         <label>Phone *<input name="phone" type="tel" required autocomplete="tel"></label>
         <label>Pickup time *<select name="slot" id="slot" required></select></label>
         <label>Notes for the truck<textarea name="notes" rows="2" maxlength="500"></textarea></label>
-        <label class="hp" aria-hidden="true">Company site<input name="company_site" tabindex="-1" autocomplete="off"></label>
+        <label class="hp" aria-hidden="true">Leave this blank<input name="ck_hp" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore></label>
         <button class="btn btn-dark" type="submit">Place Order, Pay at Truck</button>
         <p id="orderError" class="form-status err" role="alert"></p>
       </form>

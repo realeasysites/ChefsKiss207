@@ -115,6 +115,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
+const pageOpenedAt = Date.now();
 $('checkout').addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.target;
@@ -126,7 +127,7 @@ $('checkout').addEventListener('submit', async (e) => {
     const res = await fetch('/api/order', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...data, lines: cart.map(({ id, qty, opts, fries }) => ({ id, qty, opts, fries })) }),
+      body: JSON.stringify({ ...data, ck_t: Date.now() - pageOpenedAt, lines: cart.map(({ id, qty, opts, fries }) => ({ id, qty, opts, fries })) }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || 'That did not go through. Please try again.');

@@ -19,10 +19,20 @@ router.get('/stops', (req, res) => {
   res.json({ today, stops });
 });
 
+// Spam check. The hidden "leave this blank" field catches bots, but a
+// browser's autofill can fill it for real people too. So a form only counts
+// as spam when that field is filled AND it was sent within a few seconds of
+// the page opening (or without our page script at all), which people never do.
+function looksLikeSpam(body) {
+  const trap = body.ck_hp || body.company_site;
+  if (!trap) return false;
+  const openFor = Number(body.ck_t);
+  return !Number.isFinite(openFor) || openFor < 4000;
+}
+
 router.post('/booking', rateLimit({ windowMs: 60 * 60 * 1000, max: 8 }), (req, res) => {
   const body = req.body || {};
-  // Hidden field: real people never fill it in.
-  if (body.company_site) return res.json({ ok: true });
+  if (looksLikeSpam(body)) return res.json({ ok: true });
 
   const booking = {
     name: clean(body.name, 120),
@@ -53,7 +63,10 @@ router.get('/ordering', (req, res) => {
 
 router.post('/order', rateLimit({ windowMs: 60 * 60 * 1000, max: 30 }), (req, res) => {
   const body = req.body || {};
-  if (body.company_site) return res.json({ token: 'ok' });
+  if (looksLikeSpam(body)) {
+    console.warn('Order blocked as spam');
+    return res.status(400).json({ error: 'That did not go through. Please try again.' });
+  }
   const result = ordering.placeOrder({
     name: clean(body.name, 120),
     phone: clean(body.phone, 40),

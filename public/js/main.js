@@ -59,6 +59,7 @@ async function loadStops() {
 loadStops();
 
 const form = document.getElementById('bookingForm');
+const formOpenedAt = Date.now();
 const statusEl = document.getElementById('formStatus');
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -70,7 +71,7 @@ form.addEventListener('submit', async (e) => {
     const res = await fetch('/api/booking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), ck_t: Date.now() - formOpenedAt }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error);
