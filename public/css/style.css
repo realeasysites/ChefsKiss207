@@ -156,7 +156,11 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
 /* Follow */
 .follow { background: var(--lime); }
 .follow .eyebrow { color: var(--black); }
-.follow-inner { text-align: center; max-width: 720px; }
+.follow-grid { display: grid; grid-template-columns: 1fr minmax(0, 500px); gap: 48px; align-items: center; }
+.follow-copy .social-btns { justify-content: flex-start; }
+.fb-feed { position: relative; width: 100%; max-width: 500px; min-height: 640px; justify-self: center; background: var(--white); border: 4px solid var(--black); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 0 var(--black); }
+.fb-feed iframe { display: block; border: 0; width: 100%; height: 640px; position: relative; z-index: 1; background: transparent; }
+.fb-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; font-weight: 700; color: var(--black); }
 .follow h2 { overflow-wrap: anywhere; }
 .social-btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 
@@ -177,6 +181,9 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
 }
 
 @media (max-width: 900px) {
+  .follow-grid { grid-template-columns: 1fr; gap: 28px; }
+  .follow-copy { text-align: center; }
+  .follow-copy .social-btns { justify-content: center; }
   section { padding: 60px 0; }
   .menu-item, .menu-item.feature { grid-column: span 6; }
   .menu-lower, .find-grid, .catering-grid, .book-grid, .about-grid { grid-template-columns: 1fr; gap: 30px; }

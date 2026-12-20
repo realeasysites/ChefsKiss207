@@ -84,3 +84,40 @@ form.addEventListener('submit', async (e) => {
     button.disabled = false;
   }
 });
+
+// Live Facebook feed (Facebook's Page Plugin). Loaded only when the section
+// is near the screen, and sized to fit the box on phones.
+(function () {
+  const box = document.getElementById('fbFeed');
+  if (!box) return;
+  let loaded = false;
+  function load() {
+    if (loaded) return;
+    loaded = true;
+    const width = Math.max(180, Math.min(500, Math.floor(box.clientWidth)));
+    const params = new URLSearchParams({
+      href: box.dataset.page,
+      tabs: 'timeline',
+      width: String(width),
+      height: '640',
+      small_header: 'false',
+      adapt_container_width: 'true',
+      hide_cover: 'false',
+      show_facepile: 'false',
+    });
+    const frame = document.createElement('iframe');
+    frame.src = 'https://www.facebook.com/plugins/page.php?' + params.toString();
+    frame.title = "Chef's Kiss latest Facebook posts";
+    frame.loading = 'lazy';
+    frame.allow = 'encrypted-media; clipboard-write; web-share';
+    box.appendChild(frame);
+  }
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { load(); io.disconnect(); }
+    }, { rootMargin: '400px' });
+    io.observe(box);
+  } else {
+    load();
+  }
+})();
