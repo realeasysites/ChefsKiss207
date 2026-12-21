@@ -240,3 +240,4 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
   background-size: 18px 18px;
 }
 .booking-form { background: var(--white); box-shadow: 0 8px 0 var(--black); }
+.menu-item .menu-sub { margin-top: 22px; padding-top: 18px; border-top: 2px dashed #cfcfcf; width: 100%; }
