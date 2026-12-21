@@ -122,3 +122,8 @@ form.addEventListener('submit', async (e) => {
     load();
   }
 })();
+
+// Lobster is seasonal. When Sarah has lobster season off, label it on the menu.
+fetch('/api/ordering').then((r) => r.json()).then((d) => {
+  if (!d.lobsterSeason) document.body.classList.add('lobster-off');
+}).catch(() => {});

@@ -241,3 +241,11 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
 }
 .booking-form { background: var(--white); box-shadow: 0 8px 0 var(--black); }
 .menu-item .menu-sub { margin-top: 22px; padding-top: 18px; border-top: 2px dashed #cfcfcf; width: 100%; }
+
+/* Seasonal (lobster) items: labeled when lobster season is off */
+.season-tag { display: none; }
+.lobster-off .season-tag { display: inline-block; background: var(--black); color: var(--white); font: 700 13px var(--body); letter-spacing: .02em; padding: 4px 10px; border-radius: 99px; margin-bottom: 10px; }
+.lobster-off .menu-list .season-tag { margin: 4px 0 0 6px; padding: 2px 8px; font-size: 12px; }
+.lobster-off [data-seasonal] > :not(.season-tag), .lobster-off [data-seasonal] p { opacity: .5; }
+.lobster-off [data-seasonal] p .season-tag { opacity: 1; }
+.lobster-off .menu-item[data-seasonal] .addon { display: none; }

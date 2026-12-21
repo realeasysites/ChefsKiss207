@@ -124,6 +124,11 @@ router.post('/api/sold-out', (req, res) => {
   res.json({ ok: true });
 });
 
+router.post('/api/season', (req, res) => {
+  ordering.setSeason((req.body || {}).on);
+  res.json({ ok: true });
+});
+
 router.post('/api/settings', (req, res) => {
   const result = ordering.saveSettings(req.body || {});
   if (result.error) return res.status(400).json(result);

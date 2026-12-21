@@ -45,6 +45,9 @@
   .sold-row.is-sold .name{text-decoration:line-through;color:#8a0f1d}
   .sold-row.is-sold .pill{background:#d7142b;color:#fff}
   .sold-row.saving{opacity:.6}
+  .season-row.is-on{background:#eef7da;border-color:#3f6b00}
+  .season-row.is-on .pill{background:#3f6b00;color:#fff}
+  .season-row .pill{background:#eee;color:#555}
   .sold-summary{font-weight:700;margin:6px 0 2px}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:10px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:50;max-width:92vw;text-align:center}
   .toast.err{background:#d7142b}
@@ -67,6 +70,11 @@
     <div id="orderList"></div>
   </section>
   <section id="items" hidden>
+    <div class="card owner-only">
+      <h3>Seasonal items</h3>
+      <p class="meta">Turn lobster season on when you have it. When it's off, the lobster roll and lobster BLT wrap are hidden from online orders and the website shows them as seasonal. Saves right away.</p>
+      <label class="check sold-row season-row" id="seasonRow"><span class="name"><input type="checkbox" id="seasonBox"> Lobster season</span><span class="pill">Off</span></label>
+    </div>
     <div class="card">
       <h3>Sold out</h3>
       <p class="meta">Tap an item to mark it sold out. It saves right away, no Save button needed. Tap it again to put it back on the online menu.</p>
@@ -222,6 +230,30 @@ function updateSoldSummary() {
     ? `Sold out right now (${names.length}): ${names.join(', ')}`
     : 'Everything is available right now.';
 }
+let savingSeason = false;
+function paintSeason(on) {
+  const box = document.getElementById('seasonBox');
+  if (!box) return;
+  box.checked = on;
+  const row = document.getElementById('seasonRow');
+  row.classList.toggle('is-on', on);
+  row.querySelector('.pill').textContent = savingSeason ? 'Saving...' : (on ? 'ON' : 'Off');
+}
+async function saveSeason(box) {
+  const on = box.checked;
+  savingSeason = true; paintSeason(on);
+  try {
+    await api('/season', {method:'POST', body: JSON.stringify({on})});
+    toast(on ? 'Saved: lobster season is ON' : 'Saved: lobster season is off');
+  } catch (err) {
+    box.checked = !on;
+    toast("Didn't save. Try again.", true);
+  } finally {
+    savingSeason = false; paintSeason(box.checked);
+    loadBoard();
+  }
+}
+
 async function saveSold(box) {
   const id = box.dataset.sold, soldOut = box.checked;
   savingSold.add(id); paintSold(box);
@@ -239,8 +271,8 @@ async function saveSold(box) {
 function renderItems(b) {
   const list = document.getElementById('soldOutList');
   if (!menuBuilt) {
-    list.innerHTML = b.menu.map((c) => `<p class="cat">${esc(c.category)}</p>` + c.items.map((i) =>
-      `<label class="check sold-row" data-row="${esc(i.id)}"><span class="name"><input type="checkbox" data-sold="${esc(i.id)}" data-name="${esc(i.name)}"> ${esc(i.name)}</span><span class="pill">Available</span></label>`).join('')).join('');
+    list.innerHTML = b.menu.map((c) => `<div data-seasonal-cat="${c.seasonal ? 1 : ''}"><p class="cat">${esc(c.category)}${c.seasonal ? ' (seasonal)' : ''}</p>` + c.items.map((i) =>
+      `<label class="check sold-row" data-row="${esc(i.id)}"><span class="name"><input type="checkbox" data-sold="${esc(i.id)}" data-name="${esc(i.name)}"> ${esc(i.name)}</span><span class="pill">Available</span></label>`).join('') + '</div>').join('');
     menuBuilt = true;
   }
   // Don't let the 5-second refresh flip a box that is still saving.
@@ -249,6 +281,9 @@ function renderItems(b) {
     paintSold(box);
   });
   updateSoldSummary();
+  // Out of season: hide lobster from the sold-out list too.
+  list.querySelectorAll('[data-seasonal-cat="1"]').forEach((el) => { el.hidden = !b.lobsterSeason; });
+  if (!savingSeason) paintSeason(b.lobsterSeason);
   if (OWNER && !settingsLoaded) {
     const f = document.getElementById('settingsForm');
     Object.entries(b.settings).forEach(([k, v]) => { f.elements[k].value = v; });
@@ -291,6 +326,7 @@ document.addEventListener('change', (e) => {
   const id = e.target.dataset.status;
   if (id) api('/bookings/' + id, {method:'PATCH', body: JSON.stringify({status: e.target.value})});
   if (e.target.dataset.sold) saveSold(e.target);
+  if (e.target.id === 'seasonBox') saveSeason(e.target);
 });
 document.addEventListener('click', async (e) => {
   const d = e.target.dataset;
