@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const rateLimit = require('../lib/rateLimit');
-const { notifyBooking } = require('../lib/mailer');
+const { notifyBooking, notifyOrder } = require('../lib/mailer');
 const ordering = require('../lib/ordering');
 
 const router = express.Router();
@@ -76,6 +76,8 @@ router.post('/order', rateLimit({ windowMs: 60 * 60 * 1000, max: 30 }), (req, re
   });
   if (result.error) return res.status(400).json({ error: result.error });
   res.json({ token: result.token });
+  const details = ordering.orderDetails(result.token);
+  if (details) notifyOrder(details).catch((err) => console.error('Order email failed:', err.message));
 });
 
 router.get('/order/:token', (req, res) => {
