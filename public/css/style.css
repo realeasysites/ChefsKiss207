@@ -228,8 +228,8 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
 }
 .menu-section, .book, .about, .gallery {
   background-color: var(--cream);
-  background-image: var(--heart-pattern);
-  background-size: 120px 120px;
+  background-image: url('/images/kiss-bg.jpg');
+  background-size: 360px 360px;
 }
 .catering, .follow {
   background-image: radial-gradient(rgba(0,0,0,.08) 1.6px, transparent 1.7px);
