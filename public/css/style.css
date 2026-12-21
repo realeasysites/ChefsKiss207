@@ -219,3 +219,24 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
   html { scroll-behavior: auto; }
   .btn { transition: none; }
 }
+
+/* Background texture (Dec 2026): warm cream with faint hearts and lime dots
+   on the light sections, and the hero's dot texture on the green sections. */
+:root {
+  --cream: #fff9ec;
+  --heart-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23d7142b' fill-opacity='.10'%3E%3Cpath d='M30 38c-4-6-14-4-14 4 0 6 8 11 14 16 6-5 14-10 14-16 0-8-10-10-14-4z'/%3E%3Cpath d='M90 98c-3-4.5-10.5-3-10.5 3 0 4.5 6 8.3 10.5 12 4.5-3.7 10.5-7.5 10.5-12 0-6-7.5-7.5-10.5-3z'/%3E%3C/g%3E%3Cg fill='%239bd21c' fill-opacity='.45'%3E%3Ccircle cx='88' cy='28' r='3'/%3E%3Ccircle cx='24' cy='96' r='2.5'/%3E%3Ccircle cx='60' cy='70' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+.menu-section, .book, .about, .gallery {
+  background-color: var(--cream);
+  background-image: var(--heart-pattern);
+  background-size: 120px 120px;
+}
+.catering, .follow {
+  background-image: radial-gradient(rgba(0,0,0,.08) 1.6px, transparent 1.7px);
+  background-size: 16px 16px;
+}
+.reviews {
+  background-image: radial-gradient(rgba(155,210,28,.35) 1.6px, transparent 1.7px);
+  background-size: 18px 18px;
+}
+.booking-form { background: var(--white); box-shadow: 0 8px 0 var(--black); }
