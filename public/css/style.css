@@ -249,3 +249,12 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
 .lobster-off [data-seasonal] > :not(.season-tag), .lobster-off [data-seasonal] p { opacity: .5; }
 .lobster-off [data-seasonal] p .season-tag { opacity: 1; }
 .lobster-off .menu-item[data-seasonal] .addon { display: none; }
+
+/* Review buttons (Dec 2026) */
+.review-cta { text-align: center; margin: 36px auto 0; max-width: 640px; background: var(--white); border: 4px solid var(--black); border-radius: 12px; padding: 26px 22px; box-shadow: 0 8px 0 var(--black); }
+.review-cta h3 { margin: 0 0 6px; }
+.review-cta p { margin: 0 0 18px; }
+.review-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-light { background: var(--white); color: var(--black); }
+.btn-light:hover { box-shadow: 0 4px 0 var(--lime); }
+@media (max-width: 600px) { .review-btns .btn { width: 100%; text-align: center; } }

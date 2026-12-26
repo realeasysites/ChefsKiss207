@@ -162,6 +162,8 @@ async function startShop() {
   renderCart();
 }
 
+const GOOGLE_REVIEW = 'https://search.google.com/local/writereview?placeid=ChIJt4MHNrGjskwRSYoj72dTxCg';
+
 const STATUS_TEXT = {
   new: 'We got your order.',
   making: 'We are making your food.',
@@ -192,7 +194,10 @@ async function showOrder(token) {
       <div><span>Tax</span><span>${cents(o.tax_cents)}</span></div>
       <div class="total"><span>Total</span><span>${cents(o.total_cents)}</span></div>
     </div>
-    <p style="margin-top:14px">Keep this page open. It updates by itself.</p>`;
+    ${o.status === 'ready' || o.status === 'done' ? `<div class="review-ask">
+      <p><b>Enjoying your food?</b> A quick Google review helps us out a ton.</p>
+      <a class="btn btn-dark" href="${GOOGLE_REVIEW}" target="_blank" rel="noopener">&#9733; Leave a Google review</a>
+    </div>` : '<p style="margin-top:14px">Keep this page open. It updates by itself.</p>'}`;
   if (o.status !== 'done' && o.status !== 'cancelled') setTimeout(() => showOrder(token), 15000);
 }
 
