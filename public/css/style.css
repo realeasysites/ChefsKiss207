@@ -82,6 +82,7 @@ section { padding: 84px 0; }
 .flavors { list-style: none; margin: 0 0 8px; padding: 0; font-weight: 700; }
 .addon { margin-top: auto; font-family: var(--display); font-size: 17px; letter-spacing: .4px; border: 2px solid var(--lime-dark); color: var(--black); padding: 3px 12px; border-radius: 6px; }
 .menu-lower { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 36px; margin-top: 44px; }
+.menu-list { background: var(--white); border: 3px solid var(--black); border-radius: 12px; padding: 22px; align-self: start; }
 .menu-list h3 { border-bottom: 4px solid var(--lime); padding-bottom: 8px; }
 .menu-list dl { margin: 0; }
 .menu-list dl > div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 7px 0; border-bottom: 1px dotted #b9c2a3; }
@@ -248,3 +249,4 @@ cite { font-style: normal; font-weight: 700; color: var(--lime-dark); }
 .btn-light { background: var(--white); color: var(--black); }
 .btn-light:hover { box-shadow: 0 4px 0 var(--lime); }
 @media (max-width: 600px) { .review-btns .btn { width: 100%; text-align: center; } }
+.menu-list dl > div:last-child { border-bottom: 0; padding-bottom: 0; }
